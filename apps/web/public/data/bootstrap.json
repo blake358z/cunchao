@@ -16719,7 +16719,7 @@
     ]
   },
   "source": "external",
-  "updatedAt": "2026-12-14T14:37:46.886Z",
+  "updatedAt": "2026-12-14T17:46:21.512Z",
   "meta": {
     "sourceCount": 3,
     "collectedContentCount": 15,
@@ -16729,8 +16729,8 @@
     "travelGuideCount": 0,
     "matchWindowDays": 14,
     "manualMatchCount": 0,
-    "lastCheckedAt": "2026-12-14T14:37:46.886Z",
-    "lastAttemptCollectedContentCount": 15,
-    "updateStatus": "updated"
+    "lastCheckedAt": "2026-12-14T17:46:21.513Z",
+    "lastAttemptCollectedContentCount": 0,
+    "updateStatus": "retained_existing_low_collection"
   }
 }
