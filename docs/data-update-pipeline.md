@@ -1,5 +1,15 @@
 # 村超数据每日更新流程
 
+## 2.0 实际运行方式
+
+- `npm run build --workspace @cunchao/shared` 后运行 `node scripts/update-public-data.mjs`、`node --test scripts/fixtures.test.mjs` 和 `npm run build --workspace @cunchao/web`。API 和 H5 共用 `apps/web/public/data/bootstrap.json`。API 常驻进程在发布后需重启。
+- GitHub Actions 每日 00:30、02:30、04:30 UTC 检查三个贵州省政府栏目。保留历史、过滤导航、校验图片和赛程，连同图片提交。Vercel 发布需有效的 VERCEL_TOKEN 和原工程配置。Pages 镜像在数据工作流完成后独立构建，即使 Vercel 失败也能发布最新已提交版本。
+- 赛事编辑维护 `data/manual/matches.json`。可信数据源接通后，在仓库 Actions Secrets 设置 FIXTURES_URL 及可选 FIXTURES_TOKEN。HTTPS GET 返回 `{ "matches": [...] }`，格式见 `scripts/fixtures.mjs`。同一场次保持 id 不变，延期传 postponed，赛果传 finished 和 score，未赛传 scheduled 和带时区的 startsAt。来源字段为 source 与 originalUrl。可选 guideId、articleId、homeTeamId 和 awayTeamId 关联站内实体。不得上传未公开名单、联系方式和密钥到公开数据文件。
+- 合作源无效时回退到上次有效记录，人工同 ID 记录优先。无授权前只使用公开核实的赛程。省政府图文公告不是结构化接口，需人工校对后才能进入对阵表。首版精选和旅程维护在 `data/manual/edition.mjs`，村寨图片候选在 `data/manual/village-guides.json`。
+- 移动包内置同版数据，使用 schema 2 和 updatedAt 判断远程数据。Vercel 原址与 GitHub Pages 镜像分别请求，失败不清空缓存。内容与客户端版本独立，升级功能需重新安装。
+
+## 以下为 1.0 历史方案，已由上文替代
+
 ## 当前目标
 
 先让 H5/APK 有一套可每天更新的基础数据，不依赖后端上线。
