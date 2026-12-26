@@ -18,10 +18,12 @@ export interface Team {
   id: string;
   leagueId: string;
   name: string;
-  village: string;
-  record: string;
-  goalsFor: number;
-  intro: string;
+  players?: string[];
+  sourceUrl?: string;
+  village?: string;
+  record?: string;
+  goalsFor?: number;
+  intro?: string;
   honors: string[];
 }
 
@@ -35,6 +37,9 @@ export interface Match {
   venue: string;
   startsAt: string;
   status: MatchStatus;
+  stage?: string;
+  guideId?: string;
+  articleId?: string;
   score?: {
     home: number;
     away: number;
@@ -48,11 +53,11 @@ export interface StandingRow {
   teamId: string;
   rank: number;
   teamName: string;
-  played: number;
-  won: number;
-  drawn: number;
-  lost: number;
-  points: number;
+  played?: number;
+  won?: number;
+  drawn?: number;
+  lost?: number;
+  points?: number;
 }
 
 export interface ContentItem {

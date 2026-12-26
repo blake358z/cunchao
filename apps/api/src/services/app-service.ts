@@ -1,12 +1,12 @@
 import type { ApiEnvelope } from "@cunchao/shared";
-import { activities, bookingEvents, standings } from "../data/mock-store.js";
+import { updatedAt, activities, bookingEvents, standings } from "../data/mock-store.js";
 import { CatalogRepository } from "../repositories/catalog-repository.js";
 import { ContentRepository } from "../repositories/content-repository.js";
 
-const envelope = <T>(data: T, source: ApiEnvelope<T>["source"] = "mock"): ApiEnvelope<T> => ({
+const envelope = <T>(data: T, source: ApiEnvelope<T>["source"] = "external"): ApiEnvelope<T> => ({
   data,
   source,
-  updatedAt: new Date().toISOString()
+  updatedAt
 });
 
 export class AppService {

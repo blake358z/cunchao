@@ -1,6 +1,14 @@
 import type { BootstrapData } from "../domain/types";
 
-export type AdminModuleKey = "overview" | "content" | "events" | "teams" | "guides" | "community" | "analytics" | "settings";
+export type AdminModuleKey =
+  | "overview"
+  | "content"
+  | "events"
+  | "teams"
+  | "guides"
+  | "community"
+  | "analytics"
+  | "settings";
 
 export type AdminDraft = {
   id: string;
@@ -28,73 +36,148 @@ export type AdminOverview = {
   metrics: AdminMetric[];
   funnel: FunnelStep[];
   contentQueue: AdminDraft[];
-  moduleHealth: Array<{ module: string; owner: string; pending: number; status: string }>;
-  pageAnalytics: Array<{ page: string; views: number; avgDuration: string; ctr: string; nextAction: string }>;
+  moduleHealth: Array<{
+    module: string;
+    owner: string;
+    pending: number;
+    status: string;
+  }>;
+  pageAnalytics: Array<{
+    page: string;
+    views: number;
+    avgDuration: string;
+    ctr: string;
+    nextAction: string;
+  }>;
 };
 
-const trend = [62, 74, 81, 76, 88, 93, 86];
-
+import { load, persist } from "./api";
+const labels: Record<string, string> = {
+  home: "首页",
+  events: "赛事",
+  article: "资讯正文",
+  post: "话题",
+  guide: "目的地",
+  travel: "文旅",
+  community: "社区",
+  match: "比赛",
+  team: "球队",
+  league: "联赛",
+  profile: "我的",
+  search: "搜索",
+};
+type Log = Record<string, { views: number; ms: number; opens: number }>;
+const daily = () =>
+  "cunchao.stats." + new Date(Date.now() + 28800000).toISOString().slice(0, 10);
+export function trackPage(page: string) {
+  if (!Object.hasOwn(labels, page)) return;
+  let start = performance.now();
+  let opened = false;
+  function record(view = false) {
+    const key = daily();
+    const log = load<Log>(key, {});
+    const row = (log[page] ??= { views: 0, ms: 0, opens: 0 });
+    if (view) row.views++;
+    else if (start) row.ms += performance.now() - start;
+    if (!view && opened) {
+      row.opens++;
+      opened = false;
+    }
+    persist(key, log);
+    start = document.hidden ? 0 : performance.now();
+  }
+  const init = setTimeout(() => record(true), 0);
+  const change = () => record();
+  const detail = () => {
+    opened = /^#(article|match|post|team|guide|league)\//.test(location.hash);
+  };
+  window.addEventListener("popstate", detail);
+  document.addEventListener("visibilitychange", change);
+  return () => {
+    clearTimeout(init);
+    change();
+    window.removeEventListener("popstate", detail);
+    document.removeEventListener("visibilitychange", change);
+  };
+}
 export function buildAdminOverview(data: BootstrapData): AdminOverview {
-  const contentViews = data.contents.reduce((sum, item) => sum + item.likes * 9 + item.comments * 18 + item.favorites * 12, 0);
-  const postViews = data.posts.reduce((sum, item) => sum + item.likes * 8 + item.comments * 14, 0);
-  const matchViews = data.matches.length * 3680 + data.bookingEvents.length * 950;
-  const bookingClicks = Math.max(620, data.bookingEvents.length * 218);
-  const bookingSuccess = Math.round(bookingClicks * 0.36);
-
+  const log = load<Log>(daily(), {});
+  const rows = Object.entries(log).filter(([, v]) => v.views);
+  const views = rows.reduce((n, [, r]) => n + r.views, 0);
+  const opens = rows.reduce((n, [, r]) => n + r.opens, 0);
+  const ms = rows.reduce((n, [, r]) => n + r.ms, 0);
+  const duration = (ms: number, n: number) =>
+    n ? Math.round(ms / n / 1000) + " 秒" : "暂无";
+  const rate = (n: number, d: number) =>
+    d ? ((n / d) * 100).toFixed(1) + "%" : "暂无";
+  const metric = (label: string, value: string, delta = "今日 · 此设备") => ({
+    label,
+    value,
+    delta,
+    trend: [],
+  });
   return {
     metrics: [
-      { label: "DAU（日活用户）", value: formatNumber(28600 + data.comments.length * 7), delta: "+12.6%", trend },
-      { label: "平均观看时长", value: "8分42秒", delta: "+8.2%", trend: [45, 50, 53, 60, 58, 66, 61] },
-      { label: "资讯点击率 CTR", value: "6.72%", delta: "+0.85%", trend: [22, 26, 24, 27, 31, 28, 33] },
-      { label: "预约转化率", value: `${((bookingSuccess / bookingClicks) * 100).toFixed(1)}%`, delta: "+3.1%", trend: [18, 22, 26, 25, 29, 32, 36] }
+      metric("全站日活", "未接入", "无全站统计服务"),
+      metric("访问量", String(views)),
+      metric("每页停留", duration(ms, views)),
+      metric("进入详情比例", rate(opens, views)),
     ],
     funnel: [
-      { label: "进入首页/赛事页", value: contentViews + postViews + matchViews, rate: "100%" },
-      { label: "点击资讯/比赛详情", value: Math.round((contentViews + matchViews) * 0.42), rate: "42%" },
-      { label: "关注/收藏/评论", value: Math.round((contentViews + postViews) * 0.18), rate: "18%" },
-      { label: "点击预约入口", value: bookingClicks, rate: "7.6%" },
-      { label: "预约成功", value: bookingSuccess, rate: "2.7%" }
+      { label: "本机浏览页面", value: views, rate: rate(views, views) },
+      { label: "下一步进入详情", value: opens, rate: rate(opens, views) },
     ],
-    contentQueue: [
-      ...data.contents.slice(0, 5).map((item, index) => ({
-        id: item.id,
-        title: item.title,
-        type: item.type === "travel" ? "攻略" : item.type === "video" ? "视频" : "资讯",
-        owner: ["王编辑", "李运营", "张编辑", "赵审核"][index % 4],
-        status: index % 3 === 0 ? "待审核" : index % 3 === 1 ? "审核中" : "已发布",
-        updatedAt: item.publishedAt
-      } as AdminDraft))
-    ],
+    pageAnalytics: rows.map(([key, v]) => ({
+      page: labels[key],
+      views: v.views,
+      avgDuration: duration(v.ms, v.views),
+      ctr: rate(v.opens, v.views),
+      nextAction: "进入详情",
+    })),
+    contentQueue: data.contents.slice(0, 6).map((item) => ({
+      id: item.id,
+      title: item.title,
+      owner: item.source,
+      type: "资讯",
+      status: "已发布",
+      updatedAt: item.publishedAt,
+    })),
     moduleHealth: [
-      { module: "资讯上新", owner: "内容运营", pending: data.contents.filter((item) => item.type !== "travel").length, status: "每日自动抓取 + 人审" },
-      { module: "赛事管理", owner: "赛事数据员", pending: data.matches.filter((item) => item.status === "scheduled").length, status: "未来14天待核验" },
-      { module: "球队球员", owner: "赛事运营", pending: data.teams.length, status: "资料静态库" },
-      { module: "文旅攻略", owner: "文旅运营", pending: data.travelGuides.length, status: "按比赛匹配" },
-      { module: "社区审核", owner: "社区运营", pending: data.posts.length + data.comments.length, status: "需接入审核队列" }
+      {
+        module: "资讯",
+        owner: "数据源",
+        pending: data.contents.length,
+        status: "已收录",
+      },
+      {
+        module: "赛事",
+        owner: "赛事编辑",
+        pending: data.matches.length,
+        status: "已核实",
+      },
+      {
+        module: "攻略",
+        owner: "文旅编辑",
+        pending: data.travelGuides.length,
+        status: "目的地",
+      },
     ],
-    pageAnalytics: [
-      { page: "首页", views: contentViews, avgDuration: "1分28秒", ctr: "18.4%", nextAction: "点击资讯详情" },
-      { page: "赛事频道", views: matchViews, avgDuration: "2分05秒", ctr: "24.7%", nextAction: "进入比赛详情" },
-      { page: "比赛详情", views: Math.round(matchViews * 0.58), avgDuration: "3分12秒", ctr: "9.6%", nextAction: "预约/评论" },
-      { page: "社区", views: postViews, avgDuration: "4分08秒", ctr: "31.5%", nextAction: "评论/回复" },
-      { page: "文旅", views: data.travelGuides.length * 2380, avgDuration: "2分46秒", ctr: "13.2%", nextAction: "查看攻略/预约" },
-      { page: "我的", views: Math.round((contentViews + postViews) * 0.12), avgDuration: "58秒", ctr: "6.8%", nextAction: "找回收藏" }
-    ]
   };
 }
 
 export function loadLocalDrafts(): AdminDraft[] {
   try {
-    return JSON.parse(window.localStorage.getItem("cunchao.admin.drafts") ?? "[]") as AdminDraft[];
+    return JSON.parse(
+      window.localStorage.getItem("cunchao.admin.drafts") ?? "[]",
+    ) as AdminDraft[];
   } catch {
     return [];
   }
 }
 
 export function saveLocalDrafts(drafts: AdminDraft[]) {
-  window.localStorage.setItem("cunchao.admin.drafts", JSON.stringify(drafts.slice(0, 30)));
-}
-
-function formatNumber(value: number) {
-  return new Intl.NumberFormat("zh-CN").format(value);
+  window.localStorage.setItem(
+    "cunchao.admin.drafts",
+    JSON.stringify(drafts.slice(0, 30)),
+  );
 }

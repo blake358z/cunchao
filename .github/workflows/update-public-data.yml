@@ -34,18 +34,24 @@ jobs:
 
       - name: Update public data
         run: node scripts/update-public-data.mjs
+        env:
+          FIXTURES_URL: ${{ secrets.FIXTURES_URL }}
+          FIXTURES_TOKEN: ${{ secrets.FIXTURES_TOKEN }}
 
       - name: Validate web build
         run: npm run build --workspace @cunchao/web
+
+      - name: Check data quality
+        run: node --test scripts/fixtures.test.mjs
 
       - name: Commit data changes
         uses: stefanzweifel/git-auto-commit-action@v6
         with:
           commit_message: "Update public data"
-          file_pattern: apps/web/public/data/bootstrap.json
+          file_pattern: apps/web/public/data
 
       - name: Deploy Vercel production
-        run: npx vercel deploy apps/web/dist --prod --yes --no-wait --force --project cunchao-static --token="${{ secrets.VERCEL_TOKEN }}"
+        run: npx vercel deploy apps/web/dist --prod --yes --force --project cunchao-static --token="${{ secrets.VERCEL_TOKEN }}"
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
