@@ -17119,15 +17119,15 @@
     ]
   },
   "source": "external",
-  "updatedAt": "2026-12-26T15:35:47.596Z",
+  "updatedAt": "2026-12-27T06:10:29.192Z",
   "meta": {
     "schema": 2,
     "fixtureSync": "not_configured",
     "matchWindowDays": 14,
-    "lastCheckedAt": "2026-12-26T15:35:47.596Z",
+    "lastCheckedAt": "2026-12-27T06:10:29.192Z",
     "sourceCount": 3,
-    "collectedContentCount": 32,
-    "updateStatus": "updated",
+    "collectedContentCount": 0,
+    "updateStatus": "retained",
     "matchCount": 8,
     "travelGuideCount": 5
   }
