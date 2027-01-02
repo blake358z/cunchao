@@ -17119,12 +17119,12 @@
     ]
   },
   "source": "external",
-  "updatedAt": "2027-01-02T09:25:51.576Z",
+  "updatedAt": "2027-01-02T11:41:58.604Z",
   "meta": {
     "schema": 2,
     "fixtureSync": "not_configured",
     "matchWindowDays": 14,
-    "lastCheckedAt": "2027-01-02T09:25:51.576Z",
+    "lastCheckedAt": "2027-01-02T11:41:58.604Z",
     "sourceCount": 3,
     "collectedContentCount": 0,
     "updateStatus": "retained",
